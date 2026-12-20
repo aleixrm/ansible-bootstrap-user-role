@@ -1,0 +1,9 @@
+---
+# User Ansible will use to connect to all nodes.
+bootstrap_ansible_user_name: ansible
+
+# SSH public keys authorized for this user.
+bootstrap_ansible_user_authorized_keys: []
+
+# Name of the sshd service (Debian/Ubuntu call it "ssh"; other distributions call it "sshd").
+bootstrap_ansible_user_sshd_service: ssh

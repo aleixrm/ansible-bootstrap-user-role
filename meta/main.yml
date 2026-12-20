@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: bootstrap_ansible_user
+  author: aleixrm-dev@proton.me
+  license: MIT
+  description: Creates and configures an SSH key-only Ansible user.
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - ansible
+    - bootstrap
+    - ssh
+    - users
+
+dependencies: []

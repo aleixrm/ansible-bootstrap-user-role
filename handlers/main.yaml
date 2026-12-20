@@ -1,0 +1,5 @@
+---
+- name: restart-sshd
+  ansible.builtin.service:
+    name: "{{ bootstrap_ansible_user_sshd_service }}"
+    state: restarted

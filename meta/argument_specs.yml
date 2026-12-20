@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Creates and configures an SSH key-only Ansible user.
+    options:
+      bootstrap_ansible_user_name:
+        type: str
+        description:
+          - Name of the user created for Ansible connections.
+        default: ansible
+      bootstrap_ansible_user_authorized_keys:
+        type: list
+        elements: str
+        description:
+          - SSH public keys authorized for the user.
+        default: []
+      bootstrap_ansible_user_sshd_service:
+        type: str
+        description:
+          - Name of the SSH daemon service to restart after configuration changes.
+        default: ssh

@@ -1,0 +1,46 @@
+---
+- name: Create the {{ bootstrap_ansible_user_name }} user
+  ansible.builtin.user:
+    name: "{{ bootstrap_ansible_user_name }}"
+    shell: /bin/bash
+    create_home: true
+    password: "!"
+    password_lock: true
+    state: present
+
+- name: Create the .ssh directory for the {{ bootstrap_ansible_user_name }} user
+  ansible.builtin.file:
+    path: "/home/{{ bootstrap_ansible_user_name }}/.ssh"
+    state: directory
+    owner: "{{ bootstrap_ansible_user_name }}"
+    group: "{{ bootstrap_ansible_user_name }}"
+    mode: "0700"
+
+- name: Add authorized public keys for {{ bootstrap_ansible_user_name }}
+  ansible.posix.authorized_key:
+    user: "{{ bootstrap_ansible_user_name }}"
+    state: present
+    exclusive: true
+    key: "{{ bootstrap_ansible_user_authorized_keys | join('\n') }}"
+
+# password: "!" already blocks password authentication, but we reinforce it
+# explicitly in sshd so this user can only log in with an SSH key.
+- name: Disable password authentication for {{ bootstrap_ansible_user_name }}
+  ansible.builtin.blockinfile:
+    path: /etc/ssh/sshd_config
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - {{ bootstrap_ansible_user_name }}"
+    block: |
+      Match User {{ bootstrap_ansible_user_name }}
+          PasswordAuthentication no
+          PubkeyAuthentication yes
+    validate: "sshd -t -f %s"
+  notify: restart-sshd
+
+- name: Allow {{ bootstrap_ansible_user_name }} to use sudo without a password
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ bootstrap_ansible_user_name }}"
+    content: "{{ bootstrap_ansible_user_name }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
