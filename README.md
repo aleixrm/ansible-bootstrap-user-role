@@ -34,3 +34,7 @@ roles:
         - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABA... backup@example
       bootstrap_ansible_user_sshd_service: sshd
 ```
+
+  ## License
+
+  This project is licensed under the [MIT License](LICENSE).
