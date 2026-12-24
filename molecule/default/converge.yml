@@ -1,0 +1,17 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the disposable public keys
+      ansible.builtin.slurp:
+        src: "/tmp/molecule-test-key-{{ item }}.pub"
+      loop: [1, 2]
+      register: molecule_public_keys
+
+    - name: Apply the role
+      ansible.builtin.include_role:
+        name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+      vars:
+        bootstrap_ansible_user_name: molecule
+        bootstrap_ansible_user_authorized_keys: "{{ molecule_public_keys.results | map(attribute='content') | map('b64decode') | map('trim') | list }}"

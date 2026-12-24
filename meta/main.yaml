@@ -1,6 +1,7 @@
 ---
 galaxy_info:
   role_name: bootstrap_ansible_user
+  namespace: aleixrm
   author: aleixrm-dev@proton.me
   license: MIT
   description: Creates and configures an SSH key-only Ansible user.
@@ -9,10 +10,16 @@ galaxy_info:
     - name: Debian
       versions:
         - all
+    - name: Fedora
+      versions:
+        - all
   galaxy_tags:
     - ansible
     - bootstrap
     - ssh
     - users
+
+collections:
+  - ansible.posix
 
 dependencies: []

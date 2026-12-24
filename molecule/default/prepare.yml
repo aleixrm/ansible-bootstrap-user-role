@@ -1,0 +1,97 @@
+---
+- name: Prepare the test container
+  hosts: all
+  gather_facts: false
+  tasks:
+    # Facts and package modules need Python, so bootstrap it before detecting the OS.
+    - name: Bootstrap Python when missing
+      ansible.builtin.raw: |
+        /bin/sh -c '
+          set -e
+          if command -v python3 >/dev/null 2>&1; then
+            exit 0
+          elif command -v apt-get >/dev/null 2>&1; then
+            apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y python3
+          elif command -v dnf >/dev/null 2>&1; then
+            dnf install -y python3
+          else
+            echo "No supported package manager found" >&2
+            exit 1
+          fi
+          echo MOLECULE_PYTHON_INSTALLED
+        '
+      register: python_bootstrap
+      changed_when: "'MOLECULE_PYTHON_INSTALLED' in python_bootstrap.stdout"
+
+    - name: Gather platform facts
+      ansible.builtin.setup:
+
+    - name: Install Debian test dependencies
+      ansible.builtin.apt:
+        name:
+          - openssh-server
+          - sudo
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Install Fedora test dependencies
+      ansible.builtin.dnf:
+        name:
+          - openssh-server
+          - openssh-clients
+          - sudo
+          - shadow-utils
+          - util-linux
+          - procps-ng
+          - initscripts-service
+          - chkconfig
+        state: present
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Create the SSH runtime directory
+      ansible.builtin.file:
+        path: /run/sshd
+        state: directory
+        mode: "0755"
+
+    - name: Generate SSH host keys on Fedora
+      ansible.builtin.command: ssh-keygen -A
+      changed_when: true
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Create the init script directory on Fedora
+      ansible.builtin.file:
+        path: /etc/init.d
+        state: directory
+        mode: "0755"
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Provide an SSH service for Fedora containers without systemd
+      ansible.builtin.copy:
+        dest: /etc/init.d/sshd
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          case "$1" in
+            start) /usr/sbin/sshd -p 2222 ;;
+            stop) if [ -f /run/sshd.pid ]; then kill "$(cat /run/sshd.pid)"; fi ;;
+            restart) "$0" stop && "$0" start ;;
+            status) test -f /run/sshd.pid && kill -0 "$(cat /run/sshd.pid)" ;;
+            *) exit 2 ;;
+          esac
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Generate disposable public keys for the scenario
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -q
+          - -t
+          - ed25519
+          - -N
+          - ""
+          - -f
+          - "/tmp/molecule-test-key-{{ item }}"
+        creates: "/tmp/molecule-test-key-{{ item }}"
+      loop: [1, 2]

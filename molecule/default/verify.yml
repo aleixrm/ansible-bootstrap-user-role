@@ -1,0 +1,76 @@
+---
+- name: Verify the role
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the test user's account information
+      ansible.builtin.getent:
+        database: passwd
+        key: molecule
+
+    - name: Verify the account home and shell
+      ansible.builtin.assert:
+        that:
+          - getent_passwd.molecule[4] == '/home/molecule'
+          - getent_passwd.molecule[5] == '/bin/bash'
+
+    - name: Inspect SSH and sudo permissions
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /home/molecule/.ssh
+        - /home/molecule/.ssh/authorized_keys
+        - /etc/sudoers.d/90-molecule
+      register: file_permissions
+
+    - name: Verify SSH and sudo permissions
+      ansible.builtin.assert:
+        that:
+          - file_permissions.results[0].stat.isdir
+          - file_permissions.results[0].stat.pw_name == 'molecule'
+          - file_permissions.results[0].stat.mode == '0700'
+          - file_permissions.results[1].stat.pw_name == 'molecule'
+          - file_permissions.results[1].stat.mode == '0600'
+          - file_permissions.results[2].stat.pw_name == 'root'
+          - file_permissions.results[2].stat.mode == '0440'
+
+    - name: Read the expected public keys
+      ansible.builtin.slurp:
+        src: "/tmp/molecule-test-key-{{ item }}.pub"
+      loop: [1, 2]
+      register: expected_public_keys
+
+    - name: Read the installed public keys
+      ansible.builtin.slurp:
+        src: /home/molecule/.ssh/authorized_keys
+      register: installed_public_keys
+
+    - name: Verify both public keys are installed exclusively
+      ansible.builtin.assert:
+        that:
+          - >-
+            installed_public_keys.content | b64decode | trim | split('\n') | sort ==
+            expected_public_keys.results | map(attribute='content') | map('b64decode') | map('trim') | sort
+
+    - name: Inspect effective SSH configuration for the user
+      ansible.builtin.command:
+        argv: [sshd, -T, -C, 'user=molecule,host=localhost,addr=127.0.0.1']
+      changed_when: false
+      register: sshd_configuration
+
+    - name: Verify effective SSH authentication settings
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in (sshd_configuration.stdout_lines | map('lower') | list)"
+          - "'pubkeyauthentication yes' in (sshd_configuration.stdout_lines | map('lower') | list)"
+
+    - name: Verify passwordless sudo
+      ansible.builtin.command:
+        argv: [su, -s, /bin/sh, molecule, -c, 'sudo -n /usr/bin/id -u']
+      changed_when: false
+      register: sudo_result
+
+    - name: Verify sudo runs as root
+      ansible.builtin.assert:
+        that:
+          - sudo_result.stdout | trim == '0'

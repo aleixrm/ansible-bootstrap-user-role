@@ -1,0 +1,39 @@
+---
+driver:
+  name: podman
+
+platforms:
+  - name: bootstrap-user-debian
+    image: docker.io/library/debian:13-slim
+    pre_build_image: true
+    command: sleep infinity
+    # Share the outer development container's network, not the host's network.
+    network: host
+    hostname: ""
+  - name: bootstrap-user-fedora
+    image: docker.io/library/fedora:45
+    pre_build_image: true
+    command: sleep infinity
+    network: host
+    hostname: ""
+
+provisioner:
+  name: ansible
+  inventory:
+    host_vars:
+      bootstrap-user-fedora:
+        bootstrap_ansible_user_sshd_service: sshd
+
+scenario:
+  test_sequence:
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy
+
+verifier:
+  name: ansible
