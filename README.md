@@ -132,9 +132,31 @@ Avoid concurrent runs with the same storage volume because the scenario uses
 fixed container names. `DEV_IMAGE` and `DEV_STORAGE` can be overridden to use
 different names.
 
-The GitHub Actions workflow runs the same container-based test for pushes and
-pull requests. Its runner must support rootless nested Podman and expose
-`/dev/fuse`.
+The GitHub Actions workflow runs linting and the container-based Molecule test for pushes and pull requests. Its runner must support rootless nested Podman and expose `/dev/fuse`.
+
+## Releases
+
+Releases are automated with [Release Please](https://github.com/googleapis/release-please).
+Commits merged into `main` determine the next Semantic Version according to
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+| Commit prefix | Release impact |
+| --- | --- |
+| `fix:` | Patch: `0.0.1` to `0.0.2` |
+| `feat:` | Minor: `0.0.1` to `0.1.0` |
+| `feat!:`, `fix!:`, or a `BREAKING CHANGE:` footer | Major: `0.0.1` to `1.0.0` |
+
+Release Please opens or updates a release pull request and updates
+`changelog.md`. Merging that pull request creates the version tag and GitHub
+Release automatically.
+
+Example commits:
+
+```text
+fix: validate the SSH service before restart
+feat: support custom sudoers directory
+feat!: rename bootstrap_ansible_user_name
+```
 
 ## License
 

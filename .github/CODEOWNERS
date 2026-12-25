@@ -1,0 +1,14 @@
+# Default owner
+* @aleixrm
+
+# CI and release automation
+/.github/ @aleixrm
+/release-please-config.json @aleixrm
+/.release-please-manifest.json @aleixrm
+
+# Role implementation and release metadata
+/tasks/ @aleixrm
+/handlers/ @aleixrm
+/defaults/ @aleixrm
+/meta/ @aleixrm
+/changelog.md @aleixrm
