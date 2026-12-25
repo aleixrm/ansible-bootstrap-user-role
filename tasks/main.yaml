@@ -1,5 +1,5 @@
 ---
-- name: Create the {{ bootstrap_ansible_user_name }} user
+- name: Create user - {{ bootstrap_ansible_user_name }}
   ansible.builtin.user:
     name: "{{ bootstrap_ansible_user_name }}"
     shell: /bin/bash
@@ -8,7 +8,7 @@
     password_lock: true
     state: present
 
-- name: Create the .ssh directory for the {{ bootstrap_ansible_user_name }} user
+- name: Create .ssh directory - {{ bootstrap_ansible_user_name }}
   ansible.builtin.file:
     path: "/home/{{ bootstrap_ansible_user_name }}/.ssh"
     state: directory
@@ -34,9 +34,9 @@
           PasswordAuthentication no
           PubkeyAuthentication yes
     validate: "sshd -t -f %s"
-  notify: restart-sshd
+  notify: Restart sshd
 
-- name: Allow {{ bootstrap_ansible_user_name }} to use sudo without a password
+- name: Allow passwordless sudo - {{ bootstrap_ansible_user_name }}
   ansible.builtin.copy:
     dest: "/etc/sudoers.d/90-{{ bootstrap_ansible_user_name }}"
     content: "{{ bootstrap_ansible_user_name }} ALL=(ALL) NOPASSWD:ALL\n"

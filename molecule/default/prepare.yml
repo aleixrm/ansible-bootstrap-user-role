@@ -95,3 +95,17 @@
           - "/tmp/molecule-test-key-{{ item }}"
         creates: "/tmp/molecule-test-key-{{ item }}"
       loop: [1, 2]
+
+    - name: Generate test SSH key pairs
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -q
+          - -t
+          - ed25519
+          - -N
+          - ""
+          - -f
+          - "/tmp/molecule-test-key-{{ item }}"
+        creates: "/tmp/molecule-test-key-{{ item }}"
+      loop: [1, 2]
