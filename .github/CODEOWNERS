@@ -12,3 +12,10 @@
 /defaults/ @aleixrm
 /meta/ @aleixrm
 /changelog.md @aleixrm
+
+# Community governance and contribution files
+/CONTRIBUTING.md @aleixrm
+/CODE_OF_CONDUCT.md @aleixrm
+/SECURITY.md @aleixrm
+/.github/ISSUE_TEMPLATE/ @aleixrm
+/.github/PULL_REQUEST_TEMPLATE.md @aleixrm
