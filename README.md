@@ -55,47 +55,133 @@ For the selected user, the role:
 
 ## How to use the role
 
-Create a `requirements.yaml` file in your project and add the role and collection:
+### 1. Install the role and collection
+
+You can install the published role from Ansible Galaxy:
+
+```shell
+ansible-galaxy role install aleixrm.bootstrap_ansible_user
+ansible-galaxy collection install ansible.posix:>=2.2.2,<3.0.0
+```
+
+For reproducible project dependencies, create a `requirements.yaml` file:
 
 ```yaml
 ---
 roles:
-  - name: bootstrap_ansible_user
-    src: git@github.com:aleixrm/ansible-bootstrap-user-role.git
-    version: v0.0.1
+  - name: aleixrm.bootstrap_ansible_user
+    src: aleixrm.bootstrap_ansible_user
+    version: "<release-version>" # For example: "0.1.0" or ">=0.1.0"
 
 collections:
   - name: ansible.posix
     version: ">=2.2.2,<3.0.0"
 ```
 
-Install both dependencies:
+Install both dependencies with:
 
 ```shell
 ansible-galaxy install -r requirements.yaml
 ```
 
-Installing only the standalone role does not install its collection dependency.
-When working from a checkout of this repository, install the collection directly:
-
-```shell
-ansible-galaxy collection install -r requirements.yaml
-```
-
-Override the variables in a play:
+To use a Git checkout instead of Ansible Galaxy, add the role repository to the
+same file:
 
 ```yaml
+---
+roles:
+  - name: bootstrap_ansible_user
+    src: git@github.com:aleixrm/ansible-bootstrap-user-role.git
+    version: "<release-tag>" # For example: "v0.1.0"
+
+collections:
+  - name: ansible.posix
+    version: ">=2.2.2,<3.0.0"
+```
+
+### 2. Configure the bootstrap user
+
+Pass the existing SSH public keys directly as a list in the play or in inventory.
+Use the complete public key text, including the key type and comment:
+
+```yaml
+bootstrap_ansible_user_name: deploy
+bootstrap_ansible_user_authorized_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... operator@example"
+bootstrap_ansible_user_sshd_service: ssh
+```
+
+Then add the role to a playbook:
+
+```yaml
+---
 - name: Bootstrap an Ansible account
-  hosts: all
+  hosts: managed_nodes
   become: true
+
   roles:
-    - role: bootstrap_ansible_user
+    - role: aleixrm.bootstrap_ansible_user
       vars:
         bootstrap_ansible_user_name: deploy
         bootstrap_ansible_user_authorized_keys:
-          - ssh-ed25519 AAAAC3Nza... operator@example
-          - ssh-rsa AAAAB3Nza... backup@example
-        bootstrap_ansible_user_sshd_service: sshd
+          - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... operator@example"
+        bootstrap_ansible_user_sshd_service: ssh
+```
+
+Use `sshd` for Fedora and RHEL-like systems instead:
+
+```yaml
+bootstrap_ansible_user_sshd_service: sshd
+```
+
+When using a local Git checkout as `bootstrap_ansible_user`, replace the role
+name in the playbook with `bootstrap_ansible_user`.
+
+For an inventory containing one or more target hosts:
+
+```yaml
+managed_nodes:
+  hosts:
+    server1.example.com:
+    server2.example.com:
+      ansible_host: 192.0.2.20
+```
+
+The play normally needs an initial login account that is allowed to use `sudo`:
+
+```shell
+ansible-playbook -i inventory/hosts.yml bootstrap.yml --ask-become-pass
+```
+
+If the initial SSH user differs from the local username, pass it explicitly:
+
+```shell
+ansible-playbook -i inventory/hosts.yml bootstrap.yml \
+  -u initial_admin --ask-pass --ask-become-pass
+```
+
+After the role succeeds, connect as the new account with the same existing key.
+If the private key is loaded in your SSH agent or configured in `~/.ssh/config`,
+no additional Ansible key option is needed:
+
+```shell
+ansible managed_nodes -i inventory/hosts.yml -m ping -u deploy
+```
+
+If the key is not loaded in the agent, specify its private key path explicitly:
+
+```shell
+ansible managed_nodes -i inventory/hosts.yml -m ping \
+  -u deploy --private-key ~/.ssh/id_ed25519
+```
+
+You can store the same account and key settings in inventory variables:
+
+```yaml
+# inventory/host_vars/server1.example.com.yml
+ansible_user: deploy
+# Optional if the key is not already handled by SSH agent or ~/.ssh/config.
+ansible_private_key_file: ~/.ssh/id_ed25519
 ```
 
 ## Testing
