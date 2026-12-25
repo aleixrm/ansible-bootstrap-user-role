@@ -51,15 +51,23 @@ Use `make deps` only when dependencies need to be installed. Do not report valid
 
 For focused YAML or task changes, inspect the affected files and run the narrowest relevant validation first. Final validation should normally include `make lint`; functional changes should normally include `make test`.
 
-## Commits
+## Pull requests and commits
 
-Use Conventional Commit-style subjects:
+Use Conventional Commit-style pull request titles. CI validates these types:
 
 - `fix:` for bug fixes
 - `feat:` for backward-compatible features
+- `perf:` for performance improvements
+- `refactor:` for code changes that are neither fixes nor features
 - `docs:` for documentation changes
 - `test:` for test coverage
 - `ci:` for CI changes
 - `chore:` for maintenance
 
-Use `feat!:`, `fix!:`, or a `BREAKING CHANGE:` footer for breaking changes.
+An optional scope is supported, for example `fix(ssh): validate service`.
+Use `!` in the title for breaking changes, for example `feat!:` or `fix!:`.
+Individual commits within a pull request are not checked by this CI validation.
+
+Use squash merge and verify that the final commit message matches the pull
+request title. Include additional breaking-change details in the commit body.
+See `CONTRIBUTING.md` for the pull request policy.

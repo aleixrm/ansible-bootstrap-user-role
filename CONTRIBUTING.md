@@ -36,18 +36,28 @@ Host requirements are Linux with rootless Podman, `/dev/fuse`, and configured su
 - Use documentation in English.
 - Avoid adding personal information, credentials, private keys, or secrets to examples and tests.
 
-## Commit format
+## Pull request title and commit format
 
-This project uses Conventional Commits:
+Pull request titles must follow Conventional Commits. CI validates the title
+when a pull request is opened, edited, reopened, or updated:
 
 - `fix:` for bug fixes
 - `feat:` for backward-compatible features
+- `perf:` for performance improvements
+- `refactor:` for code changes that are neither fixes nor features
 - `docs:` for documentation changes
 - `test:` for tests
 - `ci:` for CI changes
 - `chore:` for maintenance
 
-Use `feat!:`, `fix!:`, or a `BREAKING CHANGE:` footer for breaking changes.
+An optional scope is supported, for example `fix(ssh): validate service`.
+Use `feat!:`, `fix!:`, or another type with `!` in the title for breaking
+changes. Individual commits within a pull request are not checked.
+
+Maintainers should use squash merge and verify that the final commit message
+matches the pull request title. GitHub allows the message to be edited during
+merge, so title validation alone cannot enforce the final commit message.
+Include any additional breaking-change details in the commit body.
 
 ## Validation
 
