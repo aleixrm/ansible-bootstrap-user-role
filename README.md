@@ -29,7 +29,7 @@ The role does not install these prerequisites.
 | Variable | Default value | Description |
 | --- | --- | --- |
 | `bootstrap_ansible_user_name` | `ansible` | Name of the user to create. The role uses `/home/<name>` and creates a Bash login environment. |
-| `bootstrap_ansible_user_authorized_keys` | `[]` | List of SSH public keys to install. The role manages `authorized_keys` exclusively, removing keys that are not in this list. |
+| `bootstrap_ansible_user_authorized_keys` | `[]` | Required non-empty list of SSH public keys. The role manages `authorized_keys` exclusively and removes keys that are not in this list. |
 | `bootstrap_ansible_user_sshd_service` | `ssh` | Name of the SSH daemon service to restart after configuration changes. Use `sshd` on Fedora or RHEL-like hosts. |
 
 ## What the role configures
@@ -157,6 +157,29 @@ fix: validate the SSH service before restart
 feat: support custom sudoers directory
 feat!: rename bootstrap_ansible_user_name
 ```
+
+## Security considerations
+
+This role makes privileged and potentially access-disrupting changes:
+
+- `bootstrap_ansible_user_authorized_keys` is managed exclusively. Keys not in
+  the list are removed from the selected user's `authorized_keys` file.
+- The role creates a sudoers rule that grants the selected user
+  `NOPASSWD:ALL`.
+- It modifies `/etc/ssh/sshd_config` with a per-user `Match User` block and
+  restarts the configured SSH service after a change.
+- The role rejects an empty key list. Always maintain an alternate recovery or
+  console path before applying it to an important host.
+
+Test the role on a disposable host first. The role validates `sshd_config` and
+the sudoers file before installing them, but it cannot guarantee that the
+configured key is valid or that a separate SSH access path remains available.
+
+## Community
+
+Contributions are governed by [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Report suspected vulnerabilities
+through [`SECURITY.md`](SECURITY.md), not through public issues.
 
 ## License
 

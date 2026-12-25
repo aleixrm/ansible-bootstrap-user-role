@@ -7,15 +7,18 @@ argument_specs:
         type: str
         description:
           - Name of the user created for Ansible connections.
+          - Must contain 1-32 lowercase letters, digits, underscores, or hyphens and begin with a letter or underscore.
         default: ansible
       bootstrap_ansible_user_authorized_keys:
         type: list
         elements: str
         description:
           - SSH public keys authorized for the user.
+          - The list must contain at least one key and keys are managed exclusively.
         default: []
       bootstrap_ansible_user_sshd_service:
         type: str
         description:
           - Name of the SSH daemon service to restart after configuration changes.
+          - May contain letters, digits, dots, underscores, at signs, and hyphens.
         default: ssh

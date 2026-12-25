@@ -1,4 +1,32 @@
 ---
+- name: Validate role variables
+  ansible.builtin.assert:
+    that:
+      - bootstrap_ansible_user_name is string
+      - bootstrap_ansible_user_name is match('^[a-z_][a-z0-9_-]{0,31}$')
+      - bootstrap_ansible_user_authorized_keys is sequence
+      - bootstrap_ansible_user_authorized_keys is not string
+      - bootstrap_ansible_user_authorized_keys | length > 0
+      - bootstrap_ansible_user_sshd_service is string
+      - bootstrap_ansible_user_sshd_service is match('^[A-Za-z0-9_.@-]+$')
+    fail_msg: >-
+      Invalid role variables: bootstrap_ansible_user_name must be 1-32 characters,
+      bootstrap_ansible_user_authorized_keys must be a non-empty list of SSH public keys,
+      and bootstrap_ansible_user_sshd_service must contain only safe service-name characters.
+
+- name: Validate authorized SSH public keys
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item | trim | length > 0
+      - "'\n' not in item"
+      - "'\r' not in item"
+      - item | trim | regex_search('^(ssh-(rsa|ed25519)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh.com) ') is not none
+    fail_msg: "Invalid SSH public key format: {{ item | default('missing') }}"
+  loop: "{{ bootstrap_ansible_user_authorized_keys }}"
+  loop_control:
+    label: "Authorized key {{ ansible_loop.index if ansible_loop is defined else 'item' }}"
+
 - name: Create user - {{ bootstrap_ansible_user_name }}
   ansible.builtin.user:
     name: "{{ bootstrap_ansible_user_name }}"

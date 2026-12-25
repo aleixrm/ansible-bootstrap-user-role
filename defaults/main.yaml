@@ -2,7 +2,8 @@
 # User Ansible will use to connect to all nodes.
 bootstrap_ansible_user_name: ansible
 
-# SSH public keys authorized for this user.
+# SSH public keys authorized for this user. At least one valid key is required.
+# This list is exclusive: keys not listed here are removed.
 bootstrap_ansible_user_authorized_keys: []
 
 # Name of the sshd service (Debian/Ubuntu call it "ssh"; other distributions call it "sshd").

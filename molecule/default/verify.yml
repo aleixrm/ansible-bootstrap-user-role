@@ -74,3 +74,44 @@
       ansible.builtin.assert:
         that:
           - sudo_result.stdout | trim == '0'
+
+    - name: Verify invalid username is rejected
+      block:
+        - name: Apply role with invalid username
+          ansible.builtin.include_role:
+            name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+          vars:
+            bootstrap_ansible_user_name: "invalid user"
+            bootstrap_ansible_user_authorized_keys:
+              - ssh-ed25519 AAAAC3Nza_test molecule@example
+
+        - name: Mark invalid username test as unexpectedly accepted
+          ansible.builtin.set_fact:
+            invalid_username_rejected: false
+      rescue:
+        - name: Mark invalid username test as rejected
+          ansible.builtin.set_fact:
+            invalid_username_rejected: true
+
+    - name: Verify empty key list is rejected
+      block:
+        - name: Apply role with empty key list
+          ansible.builtin.include_role:
+            name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+          vars:
+            bootstrap_ansible_user_name: molecule
+            bootstrap_ansible_user_authorized_keys: []
+
+        - name: Mark empty key test as unexpectedly accepted
+          ansible.builtin.set_fact:
+            empty_key_list_rejected: false
+      rescue:
+        - name: Mark empty key test as rejected
+          ansible.builtin.set_fact:
+            empty_key_list_rejected: true
+
+    - name: Assert unsafe variable tests fail
+      ansible.builtin.assert:
+        that:
+          - invalid_username_rejected
+          - empty_key_list_rejected
