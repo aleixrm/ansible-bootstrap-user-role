@@ -158,6 +158,23 @@ feat: support custom sudoers directory
 feat!: rename bootstrap_ansible_user_name
 ```
 
+### Publishing to Ansible Galaxy
+
+The same workflow then imports the role into Ansible
+Galaxy, including its version tags.
+
+If the Galaxy import fails after the GitHub release is created, rerunning the
+workflow may not retry the import because the release already exists. Retry it
+manually using Ansible and a Galaxy API token:
+
+```shell
+ansible-galaxy role import --api-key "$GALAXY_API_KEY" --branch main \
+  --role-name bootstrap_ansible_user aleixrm ansible-bootstrap-user-role
+```
+
+After the role has been imported, it can also be installed from Galaxy as
+`aleixrm.bootstrap_ansible_user`.
+
 ## Security considerations
 
 This role makes privileged and potentially access-disrupting changes:

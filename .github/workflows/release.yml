@@ -21,4 +21,23 @@ jobs:
 
     steps:
       - name: Run Release Please
+        id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+
+      - name: Install Ansible
+        if: ${{ steps.release.outputs.release_created == 'true' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ansible-venv"
+          "$RUNNER_TEMP/ansible-venv/bin/pip" install 'ansible-core==2.22.1'
+
+      - name: Import role into Ansible Galaxy
+        if: ${{ steps.release.outputs.release_created == 'true' }}
+        env:
+          GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}
+        run: |
+          test -n "$GALAXY_API_KEY"
+          "$RUNNER_TEMP/ansible-venv/bin/ansible-galaxy" role import \
+            --api-key "$GALAXY_API_KEY" \
+            --branch main \
+            --role-name bootstrap_ansible_user \
+            aleixrm ansible-bootstrap-user-role
