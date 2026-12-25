@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.1.1](https://github.com/aleixrm/ansible-bootstrap-user-role/compare/v0.1.0...v0.1.1) (2026-12-25)
+
+
+### Documentation
+
+* Updates how to use the role ([#3](https://github.com/aleixrm/ansible-bootstrap-user-role/issues/3)) ([154f06f](https://github.com/aleixrm/ansible-bootstrap-user-role/commit/154f06fa59edf1f65a5ddee042c8724a70373ce4))
+
+
+### CI
+
+* enforces conventional commits ([#6](https://github.com/aleixrm/ansible-bootstrap-user-role/issues/6)) ([3147a3d](https://github.com/aleixrm/ansible-bootstrap-user-role/commit/3147a3dea151cef000e9faaf073bc2b22777c9dc))
+
 ## [0.1.0](https://github.com/aleixrm/ansible-bootstrap-user-role/compare/v0.0.1...v0.1.0) (2026-12-25)
 
 
