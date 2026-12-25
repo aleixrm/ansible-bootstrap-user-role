@@ -1,36 +1,63 @@
 # ansible-bootstrap-user-role
 
-Role for adding the Ansible user to the target machine and configuring SSH public keys supplied through a role variable.
+An Ansible role that creates a dedicated SSH key-only user for Ansible on target hosts. It
+configures the user's shell and home directory, installs an exclusive set of
+public keys, disables password authentication for that user, grants passwordless
+sudo access, and restarts `sshd` when the SSH configuration changes.
 
 ## Requirements
 
 On the control node:
 
-- Ansible Core 2.15 or later (the declared minimum; 2.15 has not been tested).
-- The `ansible.posix` collection, version `>=1.5.0,<2.2.0`. It is not included
-  in `ansible-core`, though it may already be included in the full `ansible`
-  package. The upper bound allows use with Ansible Core 2.15; newer collection
-  versions may require a newer Ansible Core.
+- Ansible Core 2.15 or later.
+- The `ansible.posix` collection, version `>=2.2.2,<3.0.0`. It is not included
+  in `ansible-core`, although it may be included in the full `ansible` package.
 
-On the managed node, the role requires Python compatible with Ansible, Bash,
-OpenSSH server (`sshd`) with a working service, and `sudo` (including `visudo`).
-Run the role with privileges to manage users, system files, and the SSH service.
+On each managed node:
+
+- Python with a version supported by Ansible.
+- Bash.
+- OpenSSH server (`sshd`) and a working service.
+- `sudo`, including `visudo`.
+- Privileges sufficient to create users, write system configuration, manage
+  `/etc/sudoers.d`, and restart the SSH service.
+
 The role does not install these prerequisites.
 
 ## Variables
 
 | Variable | Default value | Description |
 | --- | --- | --- |
-| `bootstrap_ansible_user_name` | `ansible` | Name of the user to create. |
-| `bootstrap_ansible_user_authorized_keys` | `[]` | List of authorized SSH public keys. |
-| `bootstrap_ansible_user_sshd_service` | `ssh` | Name of the SSH daemon service to restart. |
+| `bootstrap_ansible_user_name` | `ansible` | Name of the user to create. The role uses `/home/<name>` and creates a Bash login environment. |
+| `bootstrap_ansible_user_authorized_keys` | `[]` | List of SSH public keys to install. The role manages `authorized_keys` exclusively, removing keys that are not in this list. |
+| `bootstrap_ansible_user_sshd_service` | `ssh` | Name of the SSH daemon service to restart after configuration changes. Use `sshd` on Fedora or RHEL-like hosts. |
+
+## What the role configures
+
+The role is intended for bootstrap accounts, but it does not perform initial
+SSH key provisioning itself. Provide at least one key through
+`bootstrap_ansible_user_authorized_keys` before relying on SSH access.
+
+For the selected user, the role:
+
+- Creates or updates the account with a locked password and `/bin/bash` as its
+  shell.
+- Creates `/home/<name>/` and `/home/<name>/.ssh/` with secure ownership and
+  permissions.
+- Writes `/home/<name>/.ssh/authorized_keys` with the keys supplied in the
+  variable. This is an exclusive key set.
+- Adds an SSH `Match User` block that sets `PasswordAuthentication no` and
+  `PubkeyAuthentication yes`.
+- Validates `sshd_config` with `sshd -t` before writing the change and restarts
+  the configured SSH service only after a change.
+- Creates `/etc/sudoers.d/90-<name>` allowing that user to run all commands as
+  root without a password. The file is validated with `visudo`.
 
 ## How to use the role
 
-Create a file named `requirements.yaml` in your project and add the role and its
-collection dependency:
+Create a `requirements.yaml` file in your project and add the role and collection:
+
 ```yaml
-# requirements.yaml
 ---
 roles:
   - name: bootstrap_ansible_user
@@ -39,63 +66,74 @@ roles:
 
 collections:
   - name: ansible.posix
-    version: ">=1.5.0,<2.2.0"
+    version: ">=2.2.2,<3.0.0"
 ```
 
-Install both the role and the collection with `ansible-galaxy install -r
-requirements.yaml`. Installing the standalone role alone does not automatically
-install its collection dependency. When using a checkout of this repository, its
-collection dependencies can instead be installed with `ansible-galaxy
-collection install -r requirements.yaml` from the repository root.
+Install both dependencies:
 
-Variables can be overridden from the playbook:
+```shell
+ansible-galaxy install -r requirements.yaml
+```
+
+Installing only the standalone role does not install its collection dependency.
+When working from a checkout of this repository, install the collection directly:
+
+```shell
+ansible-galaxy collection install -r requirements.yaml
+```
+
+Override the variables in a play:
 
 ```yaml
-roles:
-  - role: bootstrap_ansible_user
-    vars:
-      bootstrap_ansible_user_name: deploy
-      bootstrap_ansible_user_authorized_keys:
-        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... operator@example
-        - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABA... backup@example
-      bootstrap_ansible_user_sshd_service: sshd
+- name: Bootstrap an Ansible account
+  hosts: all
+  become: true
+  roles:
+    - role: bootstrap_ansible_user
+      vars:
+        bootstrap_ansible_user_name: deploy
+        bootstrap_ansible_user_authorized_keys:
+          - ssh-ed25519 AAAAC3Nza... operator@example
+          - ssh-rsa AAAAB3Nza... backup@example
+        bootstrap_ansible_user_sshd_service: sshd
 ```
 
 ## Testing
 
-The Molecule scenario runs the role in disposable Debian and Fedora containers,
-checks its configuration, and verifies idempotence. The scenario and its
-dependencies are independent of the role itself.
+The Molecule scenario runs the role in disposable Debian 13 and Fedora 45
+containers, verifies account and SSH configuration, passwordless sudo, and
+idempotence, and then destroys the containers.
 
 ### Local tests
 
 Install Make and rootless Podman on Linux. The host must support rootless user
 namespaces, have subordinate UID and GID ranges configured for the current
 user, and expose a usable `/dev/fuse`. Network access is needed to download
-the images, Python packages, Ansible collections, and Debian packages. Run
-`make test` from a writable checkout; `make lint` runs ansible-lint instead.
-Python, uv, Ansible, and Molecule run only in the development image, not on the
-host. Direct Python dependencies are pinned; transitive dependencies are not
-locked.
+images, Python packages, Ansible collections, and system packages.
 
-The development container runs as a non-root user without `--privileged` and
-uses its own rootless Podman to create the test containers. It does not
-mount the host Podman socket. The nested container shares the development
-container's network namespace, not the host network namespace. The outer
-container disables SELinux labeling to permit the nested storage and checkout
-mounts; this reduces SELinux isolation for that container.
+Run `make test` from a writable checkout. `make lint` runs `ansible-lint` instead,
+and `make deps` installs both the role's collection and the Molecule collection.
+`make shell` opens an interactive shell in the development container.
 
-Use `make deps` to install both sets of Ansible collections, or `make shell`
-for an interactive shell inside the development container. The
-collections and caches are stored in the ignored `.ansible` and `.cache`
+The development container runs as `podman` without `--privileged` and starts a
+nested rootless Podman instance. It does not mount the host Podman socket, and
+the test containers share the development container's network namespace rather
+than the host namespace. The outer container disables SELinux labeling to permit
+nested storage and checkout mounts; this reduces SELinux isolation for that
+container.
+
+Python, uv, Ansible, and Molecule run inside the development image, not on the
+host. Dependencies and caches are stored in the ignored `.ansible` and `.cache`
 directories in the checkout. The named Podman volume stores nested images and
-containers between runs. `make clean` removes that entire volume and the
-development image; it does not remove the checkout's collections or caches.
-Avoid concurrent runs using the same volume: the scenario uses a fixed container
-name. `DEV_IMAGE` and `DEV_STORAGE` can be overridden to use different names.
+containers between runs. `make clean` removes that volume and the development
+image, but does not remove the checkout's collections or caches.
 
-The GitHub Actions workflow runs the same container-based test on pushes and
-pull requests. Its runner must also support rootless nested Podman and expose
+Avoid concurrent runs with the same storage volume because the scenario uses
+fixed container names. `DEV_IMAGE` and `DEV_STORAGE` can be overridden to use
+different names.
+
+The GitHub Actions workflow runs the same container-based test for pushes and
+pull requests. Its runner must support rootless nested Podman and expose
 `/dev/fuse`.
 
 ## License
