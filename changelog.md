@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.1.0](https://github.com/aleixrm/ansible-bootstrap-user-role/compare/v0.0.1...v0.1.0) (2026-12-25)
+
+
+### Added
+
+* security improvements and docs ([888e3ef](https://github.com/aleixrm/ansible-bootstrap-user-role/commit/888e3efe605c8b014312ae0c64430cdfb46b8601))
+
+
+### CI
+
+* adds ansible galaxy-publish ([ccd0136](https://github.com/aleixrm/ansible-bootstrap-user-role/commit/ccd01364aca2b8d881476d6eaad078d58b2e054e))
+* adds templates and improves process ([88f2feb](https://github.com/aleixrm/ansible-bootstrap-user-role/commit/88f2febff163121d5cf4f3c9ffbea974b14a491f))
+* configures releases ([a39fc0e](https://github.com/aleixrm/ansible-bootstrap-user-role/commit/a39fc0e8df300b98b8eb3bb518e495caf3c0ac24))
+* corrects molecule workflow ([04c7325](https://github.com/aleixrm/ansible-bootstrap-user-role/commit/04c7325046c69d60222f01dd6d83b5e2fb5737d2))
+
 ## [v0.0.1] - 2026-12-25
 
 ### Added
